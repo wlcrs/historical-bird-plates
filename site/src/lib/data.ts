@@ -11,8 +11,8 @@ export const speciesByCode = new Map(species.map((s) => [s.code, s]));
 export const artistBySlug = new Map(artists.map((a) => [a.slug, a]));
 export const entries = plates.map(entryOf);
 
-export const SITE = "https://historical-bird-plates.wells.ee";
-const base = import.meta.env.BASE_URL; // "/"
+export const SITE = (import.meta.env?.SITE ?? "https://historical-bird-plates.wells.ee").replace(/\/$/, "");
+const base = import.meta.env?.BASE_URL ?? "/"; // "/"
 
 /** A path inside the site, with the base: href("species/") is "/species/". */
 export const href = (path = ""): string => base + path.replace(/^\/+/, "");

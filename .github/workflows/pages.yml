@@ -1,7 +1,7 @@
 name: pages
 on:
   push:
-    branches: [main]
+    branches: [main, pages]
     paths:
       - "site/**"
       - "*/plates.csv"
@@ -31,6 +31,17 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: site/package-lock.json
+      - name: Configure fork Pages URL
+        if: github.repository != 'wr/historical-bird-plates'
+        shell: bash
+        run: |
+          owner="${GITHUB_REPOSITORY%%/*}"
+          repo="${GITHUB_REPOSITORY#*/}"
+          {
+            echo "SITE_URL=https://${owner}.github.io"
+            echo "SITE_ORIGIN=https://${owner}.github.io"
+            echo "SITE_BASE=/${repo}/"
+          } >> "$GITHUB_ENV"
       - run: npm ci && npm test && npm run build
         working-directory: site
       - name: Unpack the site images
@@ -39,7 +50,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           release=$(python3 -c "import json; print(json.load(open('site/src/data/images.json'))['release'])")
-          gh release download "$release" --repo "$GITHUB_REPOSITORY" -p site-images.tar -O - | tar -x -C site/dist
+          gh release download "$release" --repo wr/historical-bird-plates -p site-images.tar -O - | tar -x -C site/dist
+          if [ "$GITHUB_REPOSITORY" != "wr/historical-bird-plates" ]; then
+            gh release download dresser-europe-v1 --repo "$GITHUB_REPOSITORY" -p dresser-europe-site-images.tar -O - | tar -x -C site/dist
+          fi
       - run: python3 tools/site_check.py site/dist
       - uses: actions/upload-pages-artifact@v5
         with:

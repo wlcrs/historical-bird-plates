@@ -239,6 +239,30 @@ class Images(unittest.TestCase):
                 self.assertEqual(site_images.make(folio, {"crop_asset": "x", "sheet_asset": "y"}, "1", dict(known)),
                                  known)
 
+    def test_make_deshades_edge_shadows(self) -> None:
+        im = Image.new("RGB", (400, 320), (255, 255, 255))
+        draw = ImageDraw.Draw(im)
+        draw.ellipse([80, 60, 260, 260], fill=(200, 30, 40))
+        px = im.load()
+        for y in range(320):
+            for x in range(370, 400):
+                t = (x - 369) / 30.0
+                px[x, y] = (int(255 * (1 - 0.20 * t)), int(255 * (1 - 0.22 * t)), int(255 * (1 - 0.28 * t)))
+        buf = io.BytesIO()
+        im.save(buf, "PNG")
+        raw = buf.getvalue()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmppath = Path(tmpdir)
+            folio = site_data.FOLIOS[0]
+            with unittest.mock.patch.object(site_images, "OUT", tmppath), \
+                 unittest.mock.patch.object(site_images, "asset", return_value=raw), \
+                 contextlib.redirect_stdout(io.StringIO()):
+                site_images.make(folio, {"crop_asset": "c.png", "sheet_asset": "s.png"}, "1", None)
+            with Image.open(tmppath / folio["id"] / "1-crop.webp") as out_crop:
+                self.assertGreaterEqual(min(out_crop.getpixel((398, 20))), 245)
+            with Image.open(tmppath / folio["id"] / "1-sheet.webp") as out_sheet:
+                self.assertGreaterEqual(min(out_sheet.getpixel((398, 20))), 245)
+
 
 class Fetch(unittest.TestCase):
     def test_site_images_imports_without_pillow(self) -> None:

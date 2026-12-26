@@ -11,6 +11,7 @@ Every JSON-LD block must parse. Standard library only.
 from __future__ import annotations
 
 import json
+import os
 import posixpath
 import sys
 import xml.etree.ElementTree as ET
@@ -18,8 +19,10 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-ORIGIN = "https://historical-bird-plates.wells.ee"
-BASE = "/"
+ORIGIN = os.environ.get("SITE_ORIGIN", "https://historical-bird-plates.wells.ee")
+BASE = os.environ.get("SITE_BASE", "/")
+if not BASE.endswith("/"):
+    BASE += "/"
 SITEMAP = "{http://www.sitemaps.org/schemas/sitemap/0.9}loc"
 
 

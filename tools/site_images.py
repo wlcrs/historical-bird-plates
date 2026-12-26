@@ -38,6 +38,7 @@ except ImportError:  # fetch needs no Pillow; build says so if it's missing
     Image = None
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import deshade  # noqa: E402
 import site_data  # noqa: E402
 
 CACHE = site_data.ROOT / ".cache"
@@ -48,7 +49,7 @@ IMAGES = site_data.DATA / "images.json"
 RELEASE = "site-images-v1"
 CUTS = {"thumb": (480, 70), "crop": (1600, 70), "sheet": (1000, 65)}  # long edge in px, WebP quality
 BUDGET = 850_000_000  # GitHub Pages publishes at most 1 GB
-ZIPPED = {"gould-australia", "gould-asia"}
+ZIPPED = {"gould-australia", "gould-asia", "dresser-europe"}
 UA = {"User-Agent": "historical-bird-plates site_images (+https://github.com/wr/historical-bird-plates)"}
 
 
@@ -185,21 +186,22 @@ def make(folio: dict, row: dict, slug: str, known: dict | None) -> dict:
         with Image.open(paths["crop"]) as crop_im:
             entry.update(colour(crop_im))
         return entry
-    # Otherwise download and cut
+    # Otherwise download, deshade, and cut
     paths["crop"].parent.mkdir(parents=True, exist_ok=True)
     crop = Image.open(io.BytesIO(asset(folio, row["crop_asset"])))
     sheet = Image.open(io.BytesIO(asset(folio, row["sheet_asset"])))
+    crop_cut = deshade.deshade(cut(crop, CUTS["crop"][0]))
+    thumb_cut = cut(crop_cut, CUTS["thumb"][0])
+    sheet_cut = deshade.deshade(cut(sheet, CUTS["sheet"][0]))
     entry = {}
-    for name, source in (("thumb", crop), ("crop", crop), ("sheet", sheet)):
-        long_edge, quality = CUTS[name]
-        out = cut(source, long_edge)
+    for name, out in (("thumb", thumb_cut), ("crop", crop_cut), ("sheet", sheet_cut)):
+        _, quality = CUTS[name]
         # Save atomically to .part then rename
         part = paths[name].with_name(paths[name].name + ".part")
         out.save(part, "WEBP", quality=quality, method=6)
         part.replace(paths[name])
         entry[name] = list(out.size)
     # Compute colour from the 1600px crop cut
-    crop_cut = cut(crop, CUTS["crop"][0])
     entry.update(colour(crop_cut))
     print(f"{folio['id']}/{slug}", flush=True)
     return entry

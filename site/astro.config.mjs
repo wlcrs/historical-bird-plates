@@ -15,8 +15,13 @@ const sitemapXml = {
   },
 };
 
+const site = process.env.SITE_URL || "https://historical-bird-plates.wells.ee";
+const base = process.env.SITE_BASE || "/";
+const notFound = new URL("404/", new URL(base.replace(/^\/+/, ""), site.replace(/\/+$/, "") + "/")).href;
+
 export default defineConfig({
-  site: "https://historical-bird-plates.wells.ee",
+  site,
+  base,
   trailingSlash: "always",
-  integrations: [sitemap({ filter: (page) => page !== "https://historical-bird-plates.wells.ee/404/" }), sitemapXml],
+  integrations: [sitemap({ filter: (page) => page !== notFound }), sitemapXml],
 });
